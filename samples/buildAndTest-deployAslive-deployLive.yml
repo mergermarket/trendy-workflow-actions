@@ -47,10 +47,6 @@ on:
         required: false
         default: true
         type: boolean
-      do-step-create-npmrc:
-        required: false
-        default: true
-        type: boolean
       do-step-setup-node:
         required: false
         default: true
@@ -122,8 +118,6 @@ on:
         required: true
       AWS_SECRET_ACCESS_KEY:
         required: true
-      NPM_ACCESS_TOKEN:
-        required: true
       IONA_GITHUB_TOKEN:
         required: true
 
@@ -133,6 +127,7 @@ jobs:
     permissions:
       actions: read
       contents: read
+      id-token: write
     env:
       JOB_NAME: ${{ github.workflow }}-${{ github.run_number }}-${{ github.sha }}
       VERSION: ${{ github.sha }}
@@ -177,22 +172,21 @@ jobs:
             echo "run: aws s3 sync $COPY_PLATFORM_CONFIG_INPUT_SRC $COPY_PLATFORM_CONFIG_INPUT_DEST";
             aws s3 sync $COPY_PLATFORM_CONFIG_INPUT_SRC $COPY_PLATFORM_CONFIG_INPUT_DEST;
           done
-      - name: Create .npmrc
-        if: ${{ inputs.do-step-create-npmrc }}
-        run: |
-          echo "@mergermarket:registry=https://npm.pkg.github.com" >> .npmrc
-          echo "//npm.pkg.github.com/:_authToken=${{ secrets.NPM_ACCESS_TOKEN }}" >> .npmrc
-          echo "registry=https://registry.npmjs.org" >> .npmrc
       - name: Setup Node.js
         uses: actions/setup-node@v2
         if: ${{ inputs.do-step-setup-node }}
         with:
           node-version: ${{ inputs.step-setup-node-version }}
           cache: npm
+      - name: Log in to CodeArtifact
+        uses: ION-Analytics/iona-central-package-repository/actions/codeartifact-login@5976abfc47edd22f04a7c22a0ef780a777042d83
+        with:
+          role-to-assume: arn:aws:iam::159860816451:role/live-iona-central-package-repository-ci-reader
+          npmrc-path: .npmrc
       - name: npm - Install dependencies
         if: ${{ inputs.do-step-npm-install }}
         env:
-          GITHUB_TOKEN: ${{ secrets.NPM_ACCESS_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.IONA_GITHUB_TOKEN }}
         run: ${{ inputs.step-npm-install-command }}
       - name: npm - Run tests
         if: ${{ inputs.do-step-npm-run-test }}
@@ -202,12 +196,16 @@ jobs:
         if: ${{ inputs.do-step-run-integration-test-in-docker }}
         run: |
           ${{ inputs.step-run-integration-test-in-docker-command }}
+      - name: Remove npm credentials
+        if: always()
+        run: rm -f .npmrc "${NPM_CONFIG_USERCONFIG:-}"
   Deploy-to-aslive:
     needs: Build-and-Test
     runs-on: ubuntu-latest
     permissions:
       actions: read
       contents: read
+      id-token: write
     env:
       JOB_NAME: ${{ github.workflow }}-${{ github.run_number }}-${{ github.sha }}
       VERSION: ${{ github.sha }}
@@ -249,22 +247,21 @@ jobs:
             echo "run: aws s3 sync $COPY_PLATFORM_CONFIG_INPUT_SRC $COPY_PLATFORM_CONFIG_INPUT_DEST";
             aws s3 sync $COPY_PLATFORM_CONFIG_INPUT_SRC $COPY_PLATFORM_CONFIG_INPUT_DEST;
           done
-      - name: Create .npmrc
-        if: ${{ inputs.do-step-create-npmrc }}
-        run: |
-          echo "@mergermarket:registry=https://npm.pkg.github.com" >> .npmrc
-          echo "//npm.pkg.github.com/:_authToken=${{ secrets.NPM_ACCESS_TOKEN }}" >> .npmrc
-          echo "registry=https://registry.npmjs.org" >> .npmrc
       - name: Setup Node.js
         uses: actions/setup-node@v2
         if: ${{ inputs.do-step-deployment-setup-node }}
         with:
           node-version: ${{ inputs.step-setup-node-version }}
           cache: npm
+      - name: Log in to CodeArtifact
+        uses: ION-Analytics/iona-central-package-repository/actions/codeartifact-login@5976abfc47edd22f04a7c22a0ef780a777042d83
+        with:
+          role-to-assume: arn:aws:iam::159860816451:role/live-iona-central-package-repository-ci-reader
+          npmrc-path: .npmrc
       - name: npm - Install dependencies
         if: ${{ inputs.do-step-deployment-npm-install }}
         env:
-          GITHUB_TOKEN: ${{ secrets.NPM_ACCESS_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.IONA_GITHUB_TOKEN }}
         run: ${{ inputs.step-npm-install-command }}
       - name: Run deployment commands
         env:
@@ -279,12 +276,16 @@ jobs:
             echo "run: $COMMAND_STR";
             eval $COMMAND_STR  
           done
+      - name: Remove npm credentials
+        if: always()
+        run: rm -f .npmrc "${NPM_CONFIG_USERCONFIG:-}"
   Deploy-to-live:
     needs: Deploy-to-aslive
     runs-on: ubuntu-latest
     permissions:
       actions: read
       contents: read
+      id-token: write
     env:
       JOB_NAME: ${{ github.workflow }}-${{ github.run_number }}-${{ github.sha }}
       VERSION: ${{ github.sha }}
@@ -326,22 +327,21 @@ jobs:
             echo "run: aws s3 sync $COPY_PLATFORM_CONFIG_INPUT_SRC $COPY_PLATFORM_CONFIG_INPUT_DEST";
             aws s3 sync $COPY_PLATFORM_CONFIG_INPUT_SRC $COPY_PLATFORM_CONFIG_INPUT_DEST;
           done
-      - name: Create .npmrc
-        if: ${{ inputs.do-step-create-npmrc }}
-        run: |
-          echo "@mergermarket:registry=https://npm.pkg.github.com" >> .npmrc
-          echo "//npm.pkg.github.com/:_authToken=${{ secrets.NPM_ACCESS_TOKEN }}" >> .npmrc
-          echo "registry=https://registry.npmjs.org" >> .npmrc
       - name: Setup Node.js
         uses: actions/setup-node@v2
         if: ${{ inputs.do-step-deployment-setup-node }}
         with:
           node-version: ${{ inputs.step-setup-node-version }}
           cache: npm
+      - name: Log in to CodeArtifact
+        uses: ION-Analytics/iona-central-package-repository/actions/codeartifact-login@5976abfc47edd22f04a7c22a0ef780a777042d83
+        with:
+          role-to-assume: arn:aws:iam::159860816451:role/live-iona-central-package-repository-ci-reader
+          npmrc-path: .npmrc
       - name: npm - Install dependencies
         if: ${{ inputs.do-step-deployment-npm-install }}
         env:
-          GITHUB_TOKEN: ${{ secrets.NPM_ACCESS_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.IONA_GITHUB_TOKEN }}
         run: ${{ inputs.step-npm-install-command }}
       - name: Run deployment commands
         env:
@@ -356,3 +356,6 @@ jobs:
             echo "run: $COMMAND_STR";
             eval $COMMAND_STR  
           done
+      - name: Remove npm credentials
+        if: always()
+        run: rm -f .npmrc "${NPM_CONFIG_USERCONFIG:-}"

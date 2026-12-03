@@ -27,11 +27,6 @@ on:
         required: false
         default: true
         type: boolean
-      codeartifact-only:
-        description: "Deprecated compatibility switch; set false only for callers not yet migrated from GitHub Packages."
-        required: false
-        default: true
-        type: boolean
       create-npmrc:
         description: "Deprecated compatibility input; ignored."
         required: false
@@ -112,8 +107,6 @@ on:
         required: false
       IONA_GITHUB_PLATFORM_TOKEN:
         required: false
-      NPM_ACCESS_TOKEN:
-        required: false
       NPM_JFROG_TOKEN:
         required: false
       MONGODB_ATLAS_PUBLIC_KEY:
@@ -136,7 +129,6 @@ jobs:
       JOB_NAME: "deploy-${{ github.run_number }}-${{ github.sha }}"
       VERSION: ${{ github.run_number }}-${{ github.sha }}
       GITHUB_TOKEN: dummy-token
-      NPM_ACCESS_TOKEN: "${{ secrets.NPM_ACCESS_TOKEN }}"
       MONGODB_ATLAS_PUBLIC_KEY: ${{ secrets.MONGODB_ATLAS_PUBLIC_KEY }}
       MONGODB_ATLAS_PRIVATE_KEY: ${{ secrets.MONGODB_ATLAS_PRIVATE_KEY }}
     if: ${{ !inputs.branch-filtering-before-deployment || github.ref == inputs.branch-name-for-filtering-deployment }}
@@ -214,25 +206,6 @@ jobs:
         with:
           node-version: ${{ inputs.setup-node-version }}
           cache: npm
-      - name: Validate npm configuration
-        shell: bash
-        env:
-          CODEARTIFACT_ONLY: ${{ inputs.codeartifact-only }}
-        run: |
-          if [[ "$CODEARTIFACT_ONLY" != "true" && -z "$NPM_ACCESS_TOKEN" ]]; then
-            echo "::error::NPM_ACCESS_TOKEN is required unless codeartifact-only is enabled."
-            exit 1
-          fi
-          if [[ "$CODEARTIFACT_ONLY" == "true" && -f .npmrc ]] &&
-             grep -Eiq '^[[:space:]]*@[^[:space:]:]+:registry[[:space:]]*=' .npmrc; then
-            echo "::error::Remove scoped registry mappings from .npmrc before enabling codeartifact-only."
-            exit 1
-          fi
-      - name: Prepare .npmrc
-        if: ${{ !inputs.codeartifact-only }}
-        uses: mergermarket/shared-actions/write-npmrc@bd171fa70a8de555ce507186b353a5bb95d1272e # main
-        with:
-          npm-access-token: ${{ env.NPM_ACCESS_TOKEN }}
       - name: Log in to CodeArtifact
         uses: ION-Analytics/iona-central-package-repository/actions/codeartifact-login@5976abfc47edd22f04a7c22a0ef780a777042d83
         with:
@@ -244,7 +217,7 @@ jobs:
       - name: Run deploy commands
         uses: mergermarket/trendy-workflow-actions/.github/actions/run-all-commands@main
         with:
-          github-token: ${{ secrets.IONA_GITHUB_PLATFORM_TOKEN || secrets.IONA_GITHUB_TOKEN || secrets.NPM_ACCESS_TOKEN }}
+          github-token: ${{ secrets.IONA_GITHUB_PLATFORM_TOKEN || secrets.IONA_GITHUB_TOKEN }}
           docker-username: ${{ secrets.DOCKER_USERNAME }}
           docker-password: ${{ secrets.DOCKER_PASSWORD }}
           pre-commands-json: ${{ inputs.before-deploy-commands-json }}
