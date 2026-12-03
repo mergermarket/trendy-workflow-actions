@@ -44,3 +44,4 @@ runs:
         CDFLOW2_DOCKER_AUTH_INDEX_DOCKER_IO_PASSWORD : ${{ inputs.docker-password }}
         COMMANDS_JSON : ${{ inputs.commands-json }}
         GITHUB_TOKEN: ${{ inputs.github-token }}
+        IONA_GITHUB_TOKEN: ${{ inputs.github-token }}
