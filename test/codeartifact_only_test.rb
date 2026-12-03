@@ -27,15 +27,20 @@ class CodeartifactOnlyTest < Minitest::Test
     end
   end
 
-  def test_default_preserves_github_setup_and_opt_in_skips_it
+  def test_default_uses_codeartifact_only_and_keeps_legacy_opt_out
     workflows.each do |workflow, steps|
       call = workflow.fetch(true).fetch('workflow_call')
-      assert_equal false, call.fetch('inputs').fetch('codeartifact-only').fetch('default')
+      assert_equal true, call.fetch('inputs').fetch('codeartifact-only').fetch('default')
       assert_equal false, call.fetch('secrets').fetch('NPM_ACCESS_TOKEN').fetch('required')
+      assert_equal false, call.fetch('secrets').fetch('GITHUB_TOKEN').fetch('required')
+      assert_equal false, call.fetch('secrets').fetch('IONA_GITHUB_PLATFORM_TOKEN').fetch('required')
       prepare = steps.find { |step| step['name'] == 'Prepare .npmrc' }
       assert_equal '${{ !inputs.codeartifact-only }}', prepare.fetch('if')
       login = steps.find { |step| step['name'] == 'Log in to CodeArtifact' }
       assert_equal '.npmrc', login.fetch('with').fetch('npmrc-path')
+      command = steps.find { |step| step['name'].start_with?('Run ') }
+      assert_equal '${{ secrets.IONA_GITHUB_PLATFORM_TOKEN || secrets.GITHUB_TOKEN || secrets.NPM_ACCESS_TOKEN }}',
+                   command.fetch('with').fetch('github-token')
     end
   end
 

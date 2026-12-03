@@ -24,22 +24,22 @@ on:
         default: true
         type: boolean
       codeartifact-only:
-        description: "Use CodeArtifact without configuring GitHub Packages npm scopes."
+        description: "Deprecated compatibility switch; set false only for callers not yet migrated from GitHub Packages."
         required: false
-        default: false
+        default: true
         type: boolean
       create-npmrc:
-        description: "Deprecated; npm is always configured to use CodeArtifact."
+        description: "Deprecated compatibility input; ignored."
         required: false
         default: true
         type: boolean
       create-jfrog-npmrc:
-        description: "Deprecated; npm is always configured to use CodeArtifact."
+        description: "Deprecated compatibility input; ignored."
         required: false
         default: false
         type: boolean
       create-ion-analytics-npmrc:
-        description: "Deprecated; npm is always configured to use CodeArtifact."
+        description: "Deprecated compatibility input; ignored."
         required: false
         default: false
         type: boolean
@@ -103,6 +103,10 @@ on:
       AWS_SECRET_ACCESS_KEY:
         required: false
       AWS_ROLE_ARN:
+        required: false
+      GITHUB_TOKEN:
+        required: false
+      IONA_GITHUB_PLATFORM_TOKEN:
         required: false
       NPM_ACCESS_TOKEN:
         required: false
@@ -215,7 +219,7 @@ jobs:
         with:
           npm-access-token: ${{ env.NPM_ACCESS_TOKEN }}
       - name: Log in to CodeArtifact
-        uses: ION-Analytics/iona-central-package-repository/actions/codeartifact-login@acdfd4b19a98dbdcb05d85bf32a74a6af27ea699
+        uses: ION-Analytics/iona-central-package-repository/actions/codeartifact-login@5976abfc47edd22f04a7c22a0ef780a777042d83
         with:
           role-to-assume: arn:aws:iam::159860816451:role/live-iona-central-package-repository-ci-reader
           npmrc-path: .npmrc
@@ -225,7 +229,7 @@ jobs:
       - name: Run build commands
         uses: mergermarket/trendy-workflow-actions/.github/actions/run-all-commands@main
         with:
-          github-token: ${{ secrets.NPM_ACCESS_TOKEN }}
+          github-token: ${{ secrets.IONA_GITHUB_PLATFORM_TOKEN || secrets.GITHUB_TOKEN || secrets.NPM_ACCESS_TOKEN }}
           docker-username: ${{ secrets.DOCKER_USERNAME }}
           docker-password: ${{ secrets.DOCKER_PASSWORD }}
           pre-commands-json: ${{ inputs.pre-build-commands-json }}
