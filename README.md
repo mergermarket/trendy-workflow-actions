@@ -10,9 +10,9 @@ The action configures npm, pnpm, Yarn, pip and uv without replacing the job's AW
 Callers must grant `id-token: write` and `contents: read` to the reusable workflow job. The reader role must trust the calling repository,
 and runners need bash, curl (7.75 or later; older curl needs the AWS CLI) and network access to AWS STS and CodeArtifact.
 
-By default, the workflows use CodeArtifact only; they do not configure GitHub Packages scopes. The login action uses
+The workflows use CodeArtifact only; they do not configure GitHub Packages scopes. The login action uses
 `npmrc-path: .npmrc` to append the approved registry and read-only CodeArtifact credentials to the workspace file. This
-compatibility path keeps existing Docker builds that mount workspace `.npmrc` working; no manual registry rewrite or
+workspace-file option keeps Docker builds that mount workspace `.npmrc` working; no manual registry rewrite or
 credential-file concatenation is needed. Both npm credential files are removed with `if: always()` after caller commands finish,
 including on failure.
 npm's default `replace-registry-host` (`npmjs`) rewrites `registry.npmjs.org` lockfile URLs to the
@@ -20,16 +20,10 @@ approved registry; do not set it to `always`, because that also rewrites scoped 
 registry misses fail the install rather than falling back to npmjs or JFrog. Third-party versions (including transitive
 dependencies) must be approved before callers migrate.
 
-For callers not yet migrated from GitHub Packages, `codeartifact-only: false` temporarily restores GitHub scope mappings and
-requires `NPM_ACCESS_TOKEN`. This is a compatibility mode only; new callers must use the default CodeArtifact-only behavior.
-Remove this switch and the associated token after every caller has migrated.
-
 `IONA_GITHUB_PLATFORM_TOKEN` is preferred for caller commands that need GitHub access; callers may also pass a token through the
 `IONA_GITHUB_TOKEN` secret. The command action exposes the selected token as `IONA_GITHUB_TOKEN`; it also sets `GITHUB_TOKEN`
-temporarily for compatibility. Some existing callers pass
-`NPM_ACCESS_TOKEN` only for private Git operations, so it remains a temporary fallback, along with its legacy GitHub Packages
-use when `codeartifact-only: false`. New callers should use `IONA_GITHUB_PLATFORM_TOKEN`/`IONA_GITHUB_TOKEN`; neither is needed for
-CodeArtifact dependency installs.
+temporarily for compatibility. New callers should use `IONA_GITHUB_PLATFORM_TOKEN`/`IONA_GITHUB_TOKEN` only when their commands
+need GitHub access; neither is needed for CodeArtifact dependency installs.
 
 The `create-npmrc`, `create-ion-analytics-npmrc` and `create-jfrog-npmrc` inputs remain accepted but are ignored. They are
 deprecated and should be removed from callers. `NPM_JFROG_TOKEN` is also retained temporarily for workflow-call compatibility but
@@ -40,10 +34,9 @@ is not used.
 The login applies to package managers on the runner. Callers must not override its registry settings in their commands. Yarn-specific
 scoped registry settings and lockfiles, pip extra indexes, direct URL/Git dependencies and installs inside containers need migration in
 the consuming repository; the login does not rewrite those files or configure container environments.
-In default mode, lockfile entries for `@mergermarket` and `@ion-analytics` packages can keep their GitHub Packages download URLs.
-In `codeartifact-only` mode, regenerate GitHub-specific entries against CodeArtifact after verifying that the exact packages and
-versions are available. Also regenerate entries for other provider-specific paths: changing the registry host alone does not
-translate those paths to CodeArtifact package endpoints. Review lockfile version and integrity changes before committing.
+Regenerate GitHub-specific lockfile entries against CodeArtifact after verifying that the exact packages and versions are available.
+Also regenerate entries for other provider-specific paths: changing the registry host alone does not translate those paths to
+CodeArtifact package endpoints. Review lockfile version and integrity changes before committing.
 
 For Docker builds, pass the workspace `.npmrc` as a BuildKit secret:
 
@@ -51,8 +44,7 @@ For Docker builds, pass the workspace `.npmrc` as a BuildKit secret:
 docker build --secret id=npmrc,src=.npmrc .
 ```
 
-By default the project `.npmrc` contains the CodeArtifact token only. In legacy mode it also contains GitHub Packages settings.
-Do not copy it into an image layer.
+The project `.npmrc` contains the CodeArtifact token only. Do not copy it into an image layer.
 Mount it in the project working directory only for the install:
 
 ```dockerfile
