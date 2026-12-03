@@ -108,8 +108,6 @@ on:
         required: false
       AWS_ROLE_ARN:
         required: false
-      GITHUB_TOKEN:
-        required: false
       IONA_GITHUB_PLATFORM_TOKEN:
         required: false
       NPM_ACCESS_TOKEN:
@@ -244,7 +242,7 @@ jobs:
       - name: Run deploy commands
         uses: mergermarket/trendy-workflow-actions/.github/actions/run-all-commands@main
         with:
-          github-token: ${{ secrets.IONA_GITHUB_PLATFORM_TOKEN || secrets.GITHUB_TOKEN || secrets.NPM_ACCESS_TOKEN }}
+          github-token: ${{ secrets.IONA_GITHUB_PLATFORM_TOKEN || secrets.NPM_ACCESS_TOKEN || github.token }}
           docker-username: ${{ secrets.DOCKER_USERNAME }}
           docker-password: ${{ secrets.DOCKER_PASSWORD }}
           pre-commands-json: ${{ inputs.before-deploy-commands-json }}

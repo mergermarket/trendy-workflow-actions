@@ -24,11 +24,10 @@ For callers not yet migrated from GitHub Packages, `codeartifact-only: false` te
 requires `NPM_ACCESS_TOKEN`. This is a compatibility mode only; new callers must use the default CodeArtifact-only behavior.
 Remove this switch and the associated token after every caller has migrated.
 
-`IONA_GITHUB_PLATFORM_TOKEN` is preferred for caller commands that need GitHub access; callers may also pass it through the
-`GITHUB_TOKEN` secret. The command action exposes the selected token as `GITHUB_TOKEN`. Some existing callers pass
-`NPM_ACCESS_TOKEN` only for private Git operations, so it remains a temporary fallback, along with its legacy GitHub Packages
-use when `codeartifact-only: false`. New callers should use `IONA_GITHUB_PLATFORM_TOKEN`/`GITHUB_TOKEN`; neither is needed for
-CodeArtifact dependency installs.
+`IONA_GITHUB_PLATFORM_TOKEN` is preferred for caller commands that need GitHub access. Existing callers may still use
+`NPM_ACCESS_TOKEN` for private Git operations; otherwise the caller's built-in `github.token` is used. The command action exposes
+the selected token as `GITHUB_TOKEN`. `NPM_ACCESS_TOKEN` also retains its legacy GitHub Packages use when
+`codeartifact-only: false`. None of these tokens is needed for CodeArtifact dependency installs.
 
 The `create-npmrc`, `create-ion-analytics-npmrc` and `create-jfrog-npmrc` inputs remain accepted but are ignored. They are
 deprecated and should be removed from callers. `NPM_JFROG_TOKEN` is also retained temporarily for workflow-call compatibility but

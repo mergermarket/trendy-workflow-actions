@@ -32,14 +32,14 @@ class CodeartifactOnlyTest < Minitest::Test
       call = workflow.fetch(true).fetch('workflow_call')
       assert_equal true, call.fetch('inputs').fetch('codeartifact-only').fetch('default')
       assert_equal false, call.fetch('secrets').fetch('NPM_ACCESS_TOKEN').fetch('required')
-      assert_equal false, call.fetch('secrets').fetch('GITHUB_TOKEN').fetch('required')
+      refute call.fetch('secrets').key?('GITHUB_TOKEN')
       assert_equal false, call.fetch('secrets').fetch('IONA_GITHUB_PLATFORM_TOKEN').fetch('required')
       prepare = steps.find { |step| step['name'] == 'Prepare .npmrc' }
       assert_equal '${{ !inputs.codeartifact-only }}', prepare.fetch('if')
       login = steps.find { |step| step['name'] == 'Log in to CodeArtifact' }
       assert_equal '.npmrc', login.fetch('with').fetch('npmrc-path')
       command = steps.find { |step| step['name'].start_with?('Run ') }
-      assert_equal '${{ secrets.IONA_GITHUB_PLATFORM_TOKEN || secrets.GITHUB_TOKEN || secrets.NPM_ACCESS_TOKEN }}',
+      assert_equal '${{ secrets.IONA_GITHUB_PLATFORM_TOKEN || secrets.NPM_ACCESS_TOKEN || github.token }}',
                    command.fetch('with').fetch('github-token')
     end
   end
