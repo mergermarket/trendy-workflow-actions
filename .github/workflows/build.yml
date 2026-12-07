@@ -196,6 +196,22 @@ jobs:
         with:
           role-to-assume: arn:aws:iam::159860816451:role/live-iona-central-package-repository-ci-reader
           npmrc-path: .npmrc
+      - name: Track npm configuration copies
+        id: npmrc_copies
+        shell: bash
+        run: |
+          if [[ -f .npmrc ]]; then
+            read -r hash _ < <(sha256sum .npmrc)
+            echo "hash=$hash" >> "$GITHUB_OUTPUT"
+          fi
+          for name in acceptance-test acceptance; do
+            key="${name//-/_}"
+            if [[ -e "$name/.npmrc" || -L "$name/.npmrc" ]]; then
+              echo "$key=present" >> "$GITHUB_OUTPUT"
+            else
+              echo "$key=absent" >> "$GITHUB_OUTPUT"
+            fi
+          done
       - name: Setup cdflow2
         uses: mergermarket/cdflow2-action@v6
         if: ${{ inputs.setup-cdflow2 }}
@@ -211,4 +227,23 @@ jobs:
       - name: Remove npm credentials
         if: always()
         shell: bash
-        run: rm -f .npmrc "${NPM_CONFIG_USERCONFIG:-}"
+        env:
+          NPMRC_HASH: ${{ steps.npmrc_copies.outputs.hash }}
+          ACCEPTANCE_TEST_NPMRC: ${{ steps.npmrc_copies.outputs.acceptance_test }}
+          ACCEPTANCE_NPMRC: ${{ steps.npmrc_copies.outputs.acceptance }}
+        run: |
+          for name in acceptance-test acceptance; do
+            if [[ "$name" == acceptance-test ]]; then
+              state="$ACCEPTANCE_TEST_NPMRC"
+            else
+              state="$ACCEPTANCE_NPMRC"
+            fi
+            path="$name/.npmrc"
+            if [[ "$state" == absent && -n "$NPMRC_HASH" && -f "$path" && ! -L "$path" ]]; then
+              read -r hash _ < <(sha256sum "$path")
+              if [[ "$hash" == "$NPMRC_HASH" ]]; then
+                rm -f -- "$path"
+              fi
+            fi
+          done
+          rm -f .npmrc "${NPM_CONFIG_USERCONFIG:-}"
